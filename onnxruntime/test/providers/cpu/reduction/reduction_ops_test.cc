@@ -6683,6 +6683,13 @@ TEST(ReductionOpTest, ReduceMax_int64_Opset20_Cuda) {
   test.Run(OpTester::ExpectResult::kExpectSuccess, "", {}, nullptr, &execution_providers);
 }
 
+static void RunReduceMaxCudaOnly(OpTester& test) {
+  // Both 8-bit types have CPU kernels that could mask a missing CUDA registration.
+  SessionOptions so;
+  ASSERT_STATUS_OK(so.config_options.AddConfigEntry(kOrtSessionOptionsDisableCPUEPFallback, "1"));
+  test.Config(so).ConfigEp(DefaultCudaExecutionProvider()).RunWithConfig();
+}
+
 TEST(ReductionOpTest, ReduceMax_int8_Opset20_Cuda) {
   OpTester test("ReduceMax", 20);
   test.AddAttribute("keepdims", (int64_t)1);
@@ -6692,12 +6699,7 @@ TEST(ReductionOpTest, ReduceMax_int8_Opset20_Cuda) {
                          -9, -12, -10, -11});
   test.AddInput<int64_t>("axes", {2}, {1, 2});
   test.AddOutput<int8_t>("reduced", {3, 1, 1}, {-1, -2, -9});
-  SessionOptions session_options;
-  ASSERT_STATUS_OK(session_options.config_options.AddConfigEntry(
-      kOrtSessionOptionsDisableCPUEPFallback, "1"));
-  std::vector<std::unique_ptr<IExecutionProvider>> execution_providers;
-  execution_providers.push_back(DefaultCudaExecutionProvider());
-  test.Run(session_options, OpTester::ExpectResult::kExpectSuccess, "", {}, nullptr, &execution_providers);
+  RunReduceMaxCudaOnly(test);
 }
 
 TEST(ReductionOpTest, ReduceMax_uint8_Opset20_Cuda) {
@@ -6709,12 +6711,7 @@ TEST(ReductionOpTest, ReduceMax_uint8_Opset20_Cuda) {
                           9, 10, 11, 12});
   test.AddInput<int64_t>("axes", {2}, {1, 2});
   test.AddOutput<uint8_t>("reduced", {3, 1, 1}, {255, 250, 12});
-  SessionOptions session_options;
-  ASSERT_STATUS_OK(session_options.config_options.AddConfigEntry(
-      kOrtSessionOptionsDisableCPUEPFallback, "1"));
-  std::vector<std::unique_ptr<IExecutionProvider>> execution_providers;
-  execution_providers.push_back(DefaultCudaExecutionProvider());
-  test.Run(session_options, OpTester::ExpectResult::kExpectSuccess, "", {}, nullptr, &execution_providers);
+  RunReduceMaxCudaOnly(test);
 }
 
 TEST(ReductionOpTest, ReduceMin_float_Opset20_Cuda) {
